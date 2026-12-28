@@ -1,0 +1,230 @@
+/* 顏色由 src/color.ts 從後台選的底色算好，寫在 body 的 style 裡。 */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+:root {
+	color-scheme: light dark;
+	--display: Mantou, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+
+body {
+	--page: light-dark(var(--light), var(--dark));
+	--ink: light-dark(var(--light-ink), var(--dark-ink));
+
+	margin: 0;
+	background: var(--page);
+	color: var(--ink);
+	font-family: system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+	line-height: 1.6;
+}
+
+h1,
+h2,
+p,
+ul {
+	margin: 0;
+	padding: 0;
+}
+
+ul {
+	list-style: none;
+}
+
+h1,
+h2,
+.wordmark {
+	font-family: var(--display);
+	font-weight: 400;
+	line-height: 1;
+}
+
+a {
+	color: inherit;
+	text-underline-offset: 0.25em;
+}
+
+:focus-visible {
+	outline: 3px solid currentcolor;
+	outline-offset: 4px;
+}
+
+.stage {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 2rem;
+	min-height: 100svh;
+	padding: 1.5rem;
+	perspective: 1400px;
+}
+
+/* 小卡是 55 × 85 公釐，跟真的小卡一樣。字級都用卡片寬度算，縮放時比例不變。 */
+.card,
+.face {
+	--width: min(84vw, 25rem, (100svh - 8rem) * 55 / 85);
+
+	width: var(--width);
+	aspect-ratio: 55 / 85;
+}
+
+.card {
+	position: relative;
+	transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(var(--turn, 0deg) + var(--tilt-y, 0deg)));
+	transform-style: preserve-3d;
+	transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
+	cursor: pointer;
+}
+
+.card.is-tilting {
+	transition-duration: 0.12s;
+}
+
+.card[data-side="back"] {
+	--turn: 180deg;
+}
+
+.face {
+	position: relative;
+	overflow: hidden;
+	border-radius: calc(var(--width) * 0.055);
+	backface-visibility: hidden;
+	box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 45%);
+}
+
+.card .face {
+	position: absolute;
+	inset: 0;
+}
+
+.front {
+	background: var(--ink);
+	color: #fff;
+}
+
+.front img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.front h1,
+.front .wordmark {
+	position: absolute;
+	inset: auto 0 0;
+	padding: 1.4em 0.4em 0.42em;
+	background: linear-gradient(transparent, rgb(0 0 0 / 65%));
+	font-size: calc(var(--width) * 0.16);
+	letter-spacing: -0.02em;
+}
+
+/* 卡片傾斜時才看得到的雷射膜。 */
+.front::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+			115deg,
+			transparent 20%,
+			#ff7ad9 36%,
+			#ffe66b 46%,
+			#6bffd0 56%,
+			#6ba8ff 66%,
+			transparent 82%
+		)
+		var(--shine, 50%) 50% / 300% 100%;
+	mix-blend-mode: soft-light;
+	opacity: var(--foil, 0);
+	transition: opacity 0.4s;
+	pointer-events: none;
+}
+
+.back {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--width) * 0.07);
+	padding: calc(var(--width) * 0.085);
+	background: var(--ink);
+	color: var(--page);
+	font-size: calc(var(--width) * 0.0425);
+	transform: rotateY(180deg);
+}
+
+.back h2 {
+	font-size: calc(var(--width) * 0.235);
+}
+
+.facts {
+	display: grid;
+	gap: 0.3em;
+}
+
+.links {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.5em 1em;
+	margin-top: auto;
+	font-size: 1.15em;
+}
+
+.links a {
+	display: inline-block;
+	padding: 0.35em 0;
+}
+
+.links a:hover {
+	text-decoration-thickness: 0.15em;
+}
+
+.flip {
+	padding: 0.5rem 1rem;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-decoration: underline;
+	text-underline-offset: 0.25em;
+	cursor: pointer;
+}
+
+.stage > h1 {
+	font-size: clamp(2.25rem, 9vw, 5rem);
+}
+
+/* 沒有 JavaScript 就翻不了面，所以直接把兩面都攤開。 */
+@media (scripting: none) {
+	.card {
+		display: grid;
+		gap: 1.5rem;
+		width: auto;
+		aspect-ratio: auto;
+	}
+
+	.card .face {
+		position: relative;
+		transform: none;
+	}
+}
+
+/* 進場時側一下身，讓人知道卡片有背面。 */
+@media (prefers-reduced-motion: no-preference) {
+	.card {
+		animation: peek 1.3s 0.25s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+	}
+
+	@keyframes peek {
+		40% {
+			transform: rotateY(-38deg);
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.card {
+		transition: none;
+	}
+}

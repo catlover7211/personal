@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
 import { beforeAll, describe, expect, inject, it, vi } from "vite-plus/test";
 import { requireAccess } from "../src/auth.ts";
-import { paint } from "../src/color.ts";
+import { palette } from "../src/color.ts";
 
 const ORIGIN = "https://catlover.party";
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
@@ -33,8 +33,8 @@ function photoForm(content: Uint8Array): FormData {
 	return form;
 }
 
-async function upload(album: string): Promise<string> {
-	const response = await send("POST", `/admin/api/albums/${album}/photos`, photoForm(JPEG));
+async function upload(): Promise<string> {
+	const response = await send("POST", "/admin/api/photos", photoForm(JPEG));
 	expect(response.status).toBe(201);
 	return (await response.json<{ id: string }>()).id;
 }
@@ -62,95 +62,72 @@ beforeAll(async () => {
 	Object.assign(env, { ASSETS: { fetch: fakeAsset } });
 });
 
-describe("公開頁面", () => {
-	it("首頁列出所有相簿", async () => {
+describe("小卡", () => {
+	it("首頁顯示小卡和選好的照片", async () => {
 		const html = await (await get("/")).text();
-		expect(html).toContain("彰化高商");
-		expect(html).toContain('href="/albums/japan"');
+		expect(html).toContain("林晉丞");
+		expect(html).toContain("/photos/tcivs-01/m.jpg");
 	});
 
-	it("沒有這本相簿時回 404", async () => {
-		expect((await get("/albums/nope")).status).toBe(404);
+	it("只有小卡上的照片公開，其他的只有後台看得到", async () => {
+		expect((await get("/photos/tcivs-01/m.jpg")).status).toBe(200);
+		expect((await get("/photos/japan-river/m.jpg")).status).toBe(404);
+		expect((await get("/admin/photos/japan-river/m.jpg")).status).toBe(200);
+		expect((await get("/seed/tcivs-01/m.jpg")).status).toBe(404);
 	});
 
-	it("初始照片不能繞過檢查直接下載", async () => {
-		expect((await get("/photos/tcivs-01/s.jpg")).status).toBe(200);
-		expect((await get("/seed/tcivs-01/s.jpg")).status).toBe(404);
+	it("相簿頁已經收起來", async () => {
+		expect((await get("/albums/japan")).status).toBe(404);
 	});
 });
 
 describe("後台", () => {
-	it("上傳的照片會出現在相簿裡，刪除後檔案也會消失", async () => {
-		const id = await upload("japan");
-		expect(await (await get("/albums/japan")).text()).toContain(id);
+	it("上傳照片並放上小卡", async () => {
+		const id = await upload();
+		expect((await get(`/photos/${id}/l.jpg`)).status).toBe(404);
+
+		const card = { photo: id, focus: 20, color: "#123456" };
+		expect((await send("PATCH", "/admin/api/card", card)).status).toBe(204);
 		const photo = await get(`/photos/${id}/l.jpg`);
 		expect(new Uint8Array(await photo.arrayBuffer())).toEqual(JPEG);
+		const html = await (await get("/")).text();
+		expect(html).toContain("object-position:20% 50%");
+		expect(html).toContain("--light:#123456");
 
-		expect((await send("DELETE", `/admin/api/photos/${id}`)).status).toBe(204);
+		// 正在小卡上的照片不能刪，換掉之後才可以。
+		expect((await send("DELETE", `/admin/api/photos/${id}`)).status).toBe(409);
+		expect((await get(`/photos/${id}/l.jpg`)).status).toBe(200);
+		await send("PATCH", "/admin/api/card", { photo: "tcivs-01" });
 		expect((await get(`/photos/${id}/l.jpg`)).status).toBe(404);
+		expect((await send("DELETE", `/admin/api/photos/${id}`)).status).toBe(204);
 		expect((await env.PHOTOS.list({ prefix: id })).objects).toEqual([]);
 	});
 
-	it("隱藏的照片連圖檔網址都打不開，後台還看得到", async () => {
-		await send("PATCH", "/admin/api/photos/chsc-03", { hidden: true });
-		expect((await get("/photos/chsc-03/m.jpg")).status).toBe(404);
-		expect(await (await get("/albums/chsc")).text()).not.toContain("chsc-03");
-		expect((await get("/admin/photos/chsc-03/m.jpg")).status).toBe(200);
-
-		await send("PATCH", "/admin/api/photos/chsc-03", { hidden: false });
-		expect((await get("/photos/chsc-03/m.jpg")).status).toBe(200);
-	});
-
-	it("隱藏整本相簿時，裡面的照片也一起隱藏", async () => {
-		await send("PATCH", "/admin/api/albums/hanbok", { hidden: true });
-		expect((await get("/albums/hanbok")).status).toBe(404);
-		expect((await get("/photos/hanbok-kbc01/m.jpg")).status).toBe(404);
-	});
-
-	it("可以換首頁大圖和照片順序", async () => {
-		await send("PUT", "/admin/api/hero", { id: "japan-firework" });
-		expect(await (await get("/")).text()).toMatch(/class="hero-photo"[^>]*japan-firework/);
-
-		const ids = ["tcivs-03", "tcivs-01", "tcivs-02"];
-		await send("PUT", "/admin/api/albums/tcivs/order", { ids });
-		const html = await (await get("/albums/tcivs")).text();
-		const shown = Array.from(html.matchAll(/href="\/photos\/([^/]+)\//g), (match) => match[1]);
-		expect(shown).toEqual(ids);
-	});
-
-	it("新增、刪除相簿", async () => {
-		const album = { title: "畢業旅行", slug: "school-trip", wall: "#ff8800" };
-		expect((await send("POST", "/admin/api/albums", album)).status).toBe(201);
-		expect((await send("POST", "/admin/api/albums", album)).status).toBe(409);
-		// 空相簿不會公開。
-		expect((await get("/albums/school-trip")).status).toBe(404);
-		const id = await upload("school-trip");
-		expect((await get("/albums/school-trip")).status).toBe(200);
-
-		await send("DELETE", "/admin/api/albums/school-trip");
-		expect((await get("/albums/school-trip")).status).toBe(404);
-		expect((await env.PHOTOS.list({ prefix: id })).objects).toEqual([]);
+	it("可以寫照片描述，特殊符號不會變成網頁程式", async () => {
+		await send("PATCH", "/admin/api/photos/tcivs-01", { alt: '"><script>' });
+		const html = await (await get("/")).text();
+		expect(html).toContain("&quot;&gt;&lt;script&gt;");
 	});
 
 	it("拒絕不合格的內容", async () => {
 		const fake = photoForm(new TextEncoder().encode("<script>"));
-		expect((await send("POST", "/admin/api/albums/japan/photos", fake)).status).toBe(400);
-		expect((await send("POST", "/admin/api/albums/nope/photos", photoForm(JPEG))).status).toBe(404);
-		const injected = { wall: "red;background:url(x)" };
-		expect((await send("PATCH", "/admin/api/albums/japan", injected)).status).toBe(400);
-		const otherAlbum = { cover: "tcivs-01" };
-		expect((await send("PATCH", "/admin/api/albums/japan", otherAlbum)).status).toBe(404);
+		expect((await send("POST", "/admin/api/photos", fake)).status).toBe(400);
+		for (const [body, status] of [
+			[{ color: "red;background:url(x)" }, 400],
+			[{ focus: 101 }, 400],
+			[{ focus: "50" }, 400],
+			[{ photo: "nope" }, 404],
+			[{}, 400],
+		] as const) {
+			expect((await send("PATCH", "/admin/api/card", body)).status).toBe(status);
+		}
 	});
 
 	it("拒絕從其他網站送來的修改", async () => {
-		const response = await send(
-			"DELETE",
-			"/admin/api/photos/japan-river",
-			{},
-			"https://evil.example",
-		);
+		const evil = "https://evil.example";
+		const response = await send("DELETE", "/admin/api/photos/japan-river", {}, evil);
 		expect(response.status).toBe(403);
-		expect((await get("/photos/japan-river/s.jpg")).status).toBe(200);
+		expect((await get("/admin/photos/japan-river/s.jpg")).status).toBe(200);
 	});
 });
 
@@ -184,8 +161,8 @@ describe("後台登入", () => {
 	});
 });
 
-describe("牆面顏色", () => {
-	it("不管選什麼顏色，開燈關燈時文字都讀得清楚", () => {
+describe("底色", () => {
+	it("不管選什麼底色，淺色和深色模式的文字都讀得清楚", () => {
 		for (let step = 0; step < 512; step += 1) {
 			const channels = [(step >> 6) & 7, (step >> 3) & 7, step & 7];
 			const wall = `#${channels
@@ -195,7 +172,7 @@ describe("牆面顏色", () => {
 						.padStart(2, "0"),
 				)
 				.join("")}`;
-			const [on, ink, off, inkOff] = Array.from(paint(wall).matchAll(/#[0-9a-f]{6}/g), (m) =>
+			const [on, ink, off, inkOff] = Array.from(palette(wall).matchAll(/#[0-9a-f]{6}/g), (m) =>
 				luminance(m[0]),
 			);
 			for (const [a, b] of [
