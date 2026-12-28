@@ -1,4 +1,4 @@
-// 後台只需要選一個牆面顏色，文字顏色和關燈後的顏色都從它算出來。
+// 後台只需要選一個顏色，文字和深色模式的顏色都從它算出來。
 
 type Rgb = [number, number, number];
 
@@ -50,11 +50,12 @@ export function isHexColor(value: unknown): value is string {
 	return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
 }
 
-export function paint(hex: string): string {
-	const wall = parse(hex);
-	const target = contrast(wall, WHITE) >= contrast(wall, BLACK) ? WHITE : BLACK;
-	const ink = readable(wall, target, wall, 0.8);
-	const wallOff = mix(wall, BLACK, 0.86);
-	const inkOff = readable(wall, WHITE, wallOff, 0);
-	return `--wall:${format(wall)};--ink:${format(ink)};--wall-off:${format(wallOff)};--ink-off:${format(inkOff)}`;
+/** 淺色和深色模式各一組底色與文字顏色。小卡背面把同一組顏色反過來用。 */
+export function palette(hex: string): string {
+	const light = parse(hex);
+	const target = contrast(light, WHITE) >= contrast(light, BLACK) ? WHITE : BLACK;
+	const lightInk = readable(light, target, light, 0.8);
+	const dark = mix(light, BLACK, 0.86);
+	const darkInk = readable(light, WHITE, dark, 0);
+	return `--light:${format(light)};--light-ink:${format(lightInk)};--dark:${format(dark)};--dark-ink:${format(darkInk)}`;
 }

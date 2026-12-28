@@ -1,191 +1,93 @@
 import { Hono } from "hono";
-import { paint } from "./color.ts";
-import { coverOf, getHeroId, getPublicAlbums } from "./db.ts";
-import type { AlbumWithPhotos, Photo } from "./db.ts";
-import { photoKey } from "./images.ts";
-import { LightSwitch, Page, Picture, SITE } from "./layout.tsx";
+import { getCard } from "./db.ts";
+import { PHOTO_PATH, isSize, photoKey, readPhoto } from "./images.ts";
+import { Page, Picture } from "./layout.tsx";
 
-const PLAIN_WALL = "#ffffff";
+const ORIGIN = "https://catlover.party";
+const DESCRIPTION = "林晉丞，拍照的人，也玩資安。";
 
 export const site = new Hono();
 
-function length(text: string): string {
-	return `--n:${Math.max(2, Array.from(text).length)}`;
-}
-
-function AlbumWall(props: { album: AlbumWithPhotos; cover: Photo }) {
-	const { album, cover } = props;
-	return (
-		<a class="wall paint" href={`/albums/${album.slug}`} style={paint(album.wall)}>
-			<Picture photo={cover} sizes="(max-width: 760px) 100vw, 66vw" class="wall-photo" />
-			<div class="wall-label">
-				<h2 class="wall-title" style={length(album.title)}>
-					{album.title}
-				</h2>
-				<p>{album.photos.length} 張照片</p>
-			</div>
-		</a>
-	);
-}
-
-function About() {
-	return (
-		<section class="about paint" id="about" style={paint(PLAIN_WALL)}>
-			<h2>林晉丞</h2>
-			<div class="about-text">
-				<p>我拍同學、舞台和天空，也拍旅行。TCIVS CSE，113 CSE Photographer，也是 Bunnies。</p>
-				<p>鏡頭以外也玩資安：第 54 屆全國技能競賽網路安全第 5 名，2024 picoCTF 第 316 名。</p>
-			</div>
-			<ul class="contacts">
-				<li>
-					<a href="https://www.instagram.com/e__catt/">Instagram</a>
-				</li>
-				<li>
-					<a href="https://discord.com/users/706474503328235565">Discord</a>
-				</li>
-				<li>
-					<a href="mailto:bm963852@gmail.com">Email</a>
-				</li>
-				<li>
-					<a href="https://github.com/catlover7211">GitHub</a>
-				</li>
-			</ul>
-		</section>
-	);
-}
-
 site.get("/", async (c) => {
-	const [albums, heroId] = await Promise.all([getPublicAlbums(), getHeroId()]);
-	const photos = albums.flatMap((album) => album.photos);
-	const hero = photos.find((photo) => photo.id === heroId) ?? photos[0];
-	const heroAlbum = albums.find((album) => album.slug === hero?.album_slug);
-
+	const { photo, color, focus } = await getCard();
 	return c.html(
 		<Page
-			title={`${SITE.name}｜林晉丞的攝影作品集`}
-			wall={heroAlbum?.wall ?? PLAIN_WALL}
-			path="/"
-			image={hero}
+			title="Catlover｜林晉丞"
+			color={color}
+			assets="card"
+			head={
+				<>
+					<meta name="description" content={DESCRIPTION} />
+					<link rel="canonical" href={`${ORIGIN}/`} />
+					<meta property="og:title" content="Catlover" />
+					<meta property="og:description" content={DESCRIPTION} />
+					<meta property="og:url" content={`${ORIGIN}/`} />
+					{photo && (
+						<meta property="og:image" content={`${ORIGIN}/photos/${photoKey(photo.id, "m")}`} />
+					)}
+					<meta name="twitter:card" content="summary_large_image" />
+				</>
+			}
 		>
-			<header class="bar">
-				<a href="#about">關於我</a>
-				<LightSwitch />
-			</header>
-			<main>
-				<h1 class="wordmark">{SITE.name}.</h1>
-				{hero && <Picture photo={hero} sizes="100vw" eager class="hero-photo" />}
-				{albums.length === 0 && <p class="empty">照片還在整理，過一陣子再回來看看。</p>}
-				<nav class="swatches" aria-label="相簿">
-					{albums.map((album) => (
-						<a class="paint" href={`/albums/${album.slug}`} style={paint(album.wall)}>
-							{album.title}
-						</a>
-					))}
-				</nav>
-				{albums.map((album) => {
-					const cover = coverOf(album);
-					return cover && <AlbumWall album={album} cover={cover} />;
-				})}
-				<About />
+			<main class="stage">
+				<div class="card" data-card>
+					<section class="face front" aria-label="小卡正面">
+						{/* 橫式照片裁成直式，實際要載入的寬度比小卡寬。 */}
+						{photo && <Picture photo={photo} sizes="max(1000px, 140vw)" focus={focus} />}
+						<h1>Catlover.</h1>
+					</section>
+					<section class="face back" aria-label="小卡背面">
+						<h2>林晉丞</h2>
+						<ul class="facts">
+							<li>TCIVS CSE</li>
+							<li>113 CSE Photographer</li>
+							<li>第 54 屆全國技能競賽網路安全第 5 名</li>
+							<li>2024 picoCTF 第 316 名</li>
+							<li>Bunnies</li>
+						</ul>
+						<ul class="links">
+							<li>
+								<a href="https://www.instagram.com/e__catt/">Instagram</a>
+							</li>
+							<li>
+								<a href="https://discord.com/users/706474503328235565">Discord</a>
+							</li>
+							<li>
+								<a href="mailto:bm963852@gmail.com">Email</a>
+							</li>
+							<li>
+								<a href="https://github.com/catlover7211">GitHub</a>
+							</li>
+						</ul>
+					</section>
+				</div>
+				<button type="button" class="flip" data-flip hidden>
+					翻到背面
+				</button>
 			</main>
 		</Page>,
 	);
 });
 
-/** 橫式照片大小交錯：一張獨佔一列，接著兩張並排。直式照片一律並排，才不會高過螢幕。 */
-function hang(photos: Photo[]): Photo[][] {
-	const rows: Photo[][] = [];
-	let solo = true;
-	for (let i = 0; i < photos.length; solo = !solo) {
-		const photo = photos[i];
-		const count = solo && photo.width > photo.height ? 1 : 2;
-		rows.push(photos.slice(i, i + count));
-		i += count;
-	}
-	return rows;
-}
-
-site.get("/albums/:slug", async (c) => {
-	const albums = await getPublicAlbums();
-	const index = albums.findIndex((album) => album.slug === c.req.param("slug"));
-	const album = albums[index];
-	if (!album) return c.notFound();
-	const next = albums[(index + 1) % albums.length];
-
-	return c.html(
-		<Page
-			title={`${album.title}｜${SITE.name}`}
-			wall={album.wall}
-			path={`/albums/${album.slug}`}
-			image={coverOf(album)}
-			script="/viewer.js"
-		>
-			<header class="bar">
-				<a href="/">{SITE.name}</a>
-				<LightSwitch />
-			</header>
-			<main>
-				<h1 class="album-title" style={length(album.title)}>
-					{album.title}
-				</h1>
-				<div class="rows">
-					{hang(album.photos).map((row, rowIndex) => (
-						<div class="row">
-							{row.map((photo) => (
-								<figure
-									class={row.length === 1 && photo.width <= photo.height ? "portrait" : undefined}
-									style={`--ratio:${photo.width / photo.height}`}
-								>
-									<a href={`/photos/${photoKey(photo.id, "l")}`} data-photo>
-										<Picture
-											photo={photo}
-											sizes={row.length === 1 ? "100vw" : "(max-width: 760px) 100vw, 50vw"}
-											eager={rowIndex === 0}
-										/>
-									</a>
-									{photo.caption && <figcaption>{photo.caption}</figcaption>}
-								</figure>
-							))}
-						</div>
-					))}
-				</div>
-			</main>
-			{next !== album && (
-				<a class="next paint" href={`/albums/${next.slug}`} style={paint(next.wall)}>
-					<span>下一本相簿</span>
-					<strong>{next.title}</strong>
-				</a>
-			)}
-			<dialog class="viewer" aria-label="看大圖">
-				<img alt="" />
-				<div class="viewer-bar">
-					<p aria-live="polite" />
-					<button type="button" class="link" data-step="-1">
-						上一張
-					</button>
-					<button type="button" class="link" data-step="1">
-						下一張
-					</button>
-					<button type="button" class="link" data-close>
-						關閉
-					</button>
-				</div>
-			</dialog>
-		</Page>,
-	);
+// 只有小卡上的那張照片是公開的。
+site.get(PHOTO_PATH, async (c) => {
+	const { id, file } = c.req.param();
+	const size = file.slice(0, 1);
+	const { photo } = await getCard();
+	if (!isSize(size) || photo?.id !== id) return c.notFound();
+	const response = await readPhoto(id, size, c.req.raw);
+	// 只快取一小時，換掉的照片才會很快從訪客那邊消失。
+	if (response.status !== 404) response.headers.set("Cache-Control", "public, max-age=3600");
+	return response;
 });
 
 export function NotFound() {
 	return (
-		<Page title={`找不到這一頁｜${SITE.name}`} wall="#8cc3ea">
-			<header class="bar">
-				<a href="/">{SITE.name}</a>
-				<LightSwitch />
-			</header>
-			<main class="message">
+		<Page title="找不到這一頁｜Catlover" color="#f7b9cf" assets="card">
+			<main class="stage">
 				<h1>找不到這一頁</h1>
 				<p>
-					相簿可能改了網址，或已經收起來了。<a href="/">回首頁看所有相簿</a>
+					<a href="/">回到小卡</a>
 				</p>
 			</main>
 		</Page>
