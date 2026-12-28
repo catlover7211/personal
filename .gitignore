@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.cloudflare/
+.wrangler/
+.dev.vars*
+.env*
+*.log
+.DS_Store
+
+# 由 npm run assets 產生
+public/seed/
+public/fonts/
