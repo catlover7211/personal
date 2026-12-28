@@ -37,7 +37,7 @@ npm run deploy
 
 | 位置           | 內容                           |
 | -------------- | ------------------------------ |
-| `src/site.tsx` | 首頁和相簿頁                   |
+| `src/site.tsx` | 小卡                           |
 | `src/admin/`   | 後台頁面和 API                 |
 | `src/auth.ts`  | 後台登入檢查                   |
 | `src/color.ts` | 從底色算出文字和深色模式的顏色 |
