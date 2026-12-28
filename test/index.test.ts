@@ -168,10 +168,14 @@ describe("後台登入", () => {
 		const jwk = { ...(await exportJWK(publicKey)), kid: "test", alg: "RS256" };
 		vi.stubGlobal("fetch", async () => Response.json({ keys: [jwk] }));
 
-		// 還沒設定 AUD 時，一律拒絕。
+		const audience = vi.spyOn(env, "ACCESS_AUD", "get");
+		const setAudience = (value: string) => audience.mockReturnValue(value as typeof env.ACCESS_AUD);
+
+		// 沒有設定 AUD 時，一律拒絕。
+		setAudience("");
 		expect(await request(await sign("", privateKey))).toBe(403);
 
-		vi.spyOn(env, "ACCESS_AUD", "get").mockReturnValue("this-admin" as typeof env.ACCESS_AUD);
+		setAudience("this-admin");
 		expect(await request()).toBe(403);
 		expect(await request("not-a-token")).toBe(403);
 		expect(await request(await sign("another-app", privateKey))).toBe(403);
