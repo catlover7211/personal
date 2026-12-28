@@ -11,7 +11,7 @@
 :root {
 	--light: #f1eeea;
 	--dark: #1f1f1f;
-	--display: Mantou, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+	--display: "Noto Serif TC", "Songti TC", PMingLiU, serif;
 
 	background: var(--background);
 	color: var(--light);
@@ -29,7 +29,7 @@ main {
 h1,
 h2 {
 	font-family: var(--display);
-	font-weight: 400;
+	font-weight: 900;
 	line-height: 1.05;
 }
 
