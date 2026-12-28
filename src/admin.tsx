@@ -70,7 +70,8 @@ admin.put("/profile", async (c) => {
 	const form = await c.req.formData().catch(() => new FormData());
 	const read = (key: keyof Profile) => {
 		const value = form.get(key);
-		return typeof value === "string" ? value.trim() : "";
+		// 表單送出的換行是兩個字元，會讓字數和畫面上算的不一樣。
+		return typeof value === "string" ? value.replaceAll("\r\n", "\n").trim() : "";
 	};
 	const profile: Profile = {
 		name: read("name"),
