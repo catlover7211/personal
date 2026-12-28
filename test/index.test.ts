@@ -4,39 +4,25 @@ import { Hono } from "hono";
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
 import { beforeAll, describe, expect, inject, it, vi } from "vite-plus/test";
 import { requireAccess } from "../src/auth.ts";
-import { palette } from "../src/color.ts";
+import { BACKGROUNDS } from "../src/profile.ts";
 
 const ORIGIN = "https://catlover.party";
-const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
-
-async function fakeAsset(): Promise<Response> {
-	return new Response(JPEG);
-}
+const PROFILE = { name: "貓", bio: "喵", background: "#7cc7ff" };
 
 async function get(path: string): Promise<Response> {
 	return exports.default.fetch(ORIGIN + path);
 }
 
-async function send(method: string, path: string, body?: object, origin = ORIGIN) {
-	return exports.default.fetch(ORIGIN + path, {
-		method,
-		headers: { Origin: origin },
-		body: body && "append" in body ? (body as FormData) : JSON.stringify(body),
+async function save(profile: Record<string, string>, origin = ORIGIN): Promise<number> {
+	const body = new FormData();
+	for (const [key, value] of Object.entries(profile)) body.set(key, value);
+	const headers = { Origin: origin };
+	const response = await exports.default.fetch(`${ORIGIN}/admin/profile`, {
+		method: "PUT",
+		headers,
+		body,
 	});
-}
-
-function photoForm(content: Uint8Array): FormData {
-	const form = new FormData();
-	form.set("width", "3000");
-	form.set("height", "2000");
-	for (const size of ["s", "m", "l"]) form.set(size, new File([content], `${size}.jpg`));
-	return form;
-}
-
-async function upload(): Promise<string> {
-	const response = await send("POST", "/admin/api/photos", photoForm(JPEG));
-	expect(response.status).toBe(201);
-	return (await response.json<{ id: string }>()).id;
+	return response.status;
 }
 
 async function sign(audience: string, key: CryptoKey): Promise<string> {
@@ -58,76 +44,53 @@ function luminance(hex: string): number {
 
 beforeAll(async () => {
 	await applyD1Migrations(env.DB, inject("migrations"));
-	// 測試環境沒有靜態檔案，這裡代替 public/seed/ 裡的初始照片。
-	Object.assign(env, { ASSETS: { fetch: fakeAsset } });
 });
 
 describe("小卡", () => {
-	it("首頁顯示小卡和選好的照片", async () => {
+	it("還沒改過內容時，顯示預設的介紹", async () => {
 		const html = await (await get("/")).text();
 		expect(html).toContain("林晉丞");
-		expect(html).toContain("/photos/tcivs-01/m.jpg");
+		expect(html).toContain("--background:#ffc61a");
 	});
 
-	it("只有小卡上的照片公開，其他的只有後台看得到", async () => {
-		expect((await get("/photos/tcivs-01/m.jpg")).status).toBe(200);
-		expect((await get("/photos/japan-river/m.jpg")).status).toBe(404);
-		expect((await get("/admin/photos/japan-river/m.jpg")).status).toBe(200);
-		expect((await get("/seed/tcivs-01/m.jpg")).status).toBe(404);
+	it("其他網址回 404", async () => {
+		for (const path of ["/albums/japan", "/photos/tcivs-01/m.jpg"]) {
+			expect((await get(path)).status).toBe(404);
+		}
 	});
 
-	it("相簿頁已經收起來", async () => {
-		expect((await get("/albums/japan")).status).toBe(404);
+	it("貓和文字在每一種底色上都看得清楚", () => {
+		for (const { value } of BACKGROUNDS) {
+			expect((luminance(value) + 0.05) / (luminance("#17130f") + 0.05)).toBeGreaterThan(7);
+		}
 	});
 });
 
 describe("後台", () => {
-	it("上傳照片並放上小卡", async () => {
-		const id = await upload();
-		expect((await get(`/photos/${id}/l.jpg`)).status).toBe(404);
-
-		const card = { photo: id, focus: 20, color: "#123456" };
-		expect((await send("PATCH", "/admin/api/card", card)).status).toBe(204);
-		const photo = await get(`/photos/${id}/l.jpg`);
-		expect(new Uint8Array(await photo.arrayBuffer())).toEqual(JPEG);
+	it("儲存後網站跟著更新", async () => {
+		expect(await save({ ...PROFILE, bio: "<b>喵</b>" })).toBe(204);
 		const html = await (await get("/")).text();
-		expect(html).toContain("object-position:20% 50%");
-		expect(html).toContain("--light:#123456");
-
-		// 正在小卡上的照片不能刪，換掉之後才可以。
-		expect((await send("DELETE", `/admin/api/photos/${id}`)).status).toBe(409);
-		expect((await get(`/photos/${id}/l.jpg`)).status).toBe(200);
-		await send("PATCH", "/admin/api/card", { photo: "tcivs-01" });
-		expect((await get(`/photos/${id}/l.jpg`)).status).toBe(404);
-		expect((await send("DELETE", `/admin/api/photos/${id}`)).status).toBe(204);
-		expect((await env.PHOTOS.list({ prefix: id })).objects).toEqual([]);
+		expect(html).toContain("<title>貓｜Catlover</title>");
+		expect(html).toContain("&lt;b&gt;喵&lt;/b&gt;");
+		expect(html).toContain("--background:#7cc7ff");
 	});
 
-	it("可以寫照片描述，特殊符號不會變成網頁程式", async () => {
-		await send("PATCH", "/admin/api/photos/tcivs-01", { alt: '"><script>' });
-		const html = await (await get("/")).text();
-		expect(html).toContain("&quot;&gt;&lt;script&gt;");
-	});
-
-	it("拒絕不合格的內容", async () => {
-		const fake = photoForm(new TextEncoder().encode("<script>"));
-		expect((await send("POST", "/admin/api/photos", fake)).status).toBe(400);
-		for (const [body, status] of [
-			[{ color: "red;background:url(x)" }, 400],
-			[{ focus: 101 }, 400],
-			[{ focus: "50" }, 400],
-			[{ photo: "nope" }, 404],
-			[{}, 400],
-		] as const) {
-			expect((await send("PATCH", "/admin/api/card", body)).status).toBe(status);
+	it("拒絕不合格的內容，原本的資料不變", async () => {
+		await save(PROFILE);
+		for (const change of [
+			{ name: " " },
+			{ name: "貓".repeat(13) },
+			{ bio: "喵".repeat(161) },
+			{ background: "red;background:url(x)" },
+		]) {
+			expect(await save({ ...PROFILE, ...change })).toBe(400);
 		}
+		expect(await save({})).toBe(400);
+		expect(await (await get("/")).text()).toContain("<title>貓｜Catlover</title>");
 	});
 
 	it("拒絕從其他網站送來的修改", async () => {
-		const evil = "https://evil.example";
-		const response = await send("DELETE", "/admin/api/photos/japan-river", {}, evil);
-		expect(response.status).toBe(403);
-		expect((await get("/admin/photos/japan-river/s.jpg")).status).toBe(200);
+		expect(await save(PROFILE, "https://evil.example")).toBe(403);
 	});
 });
 
@@ -158,30 +121,5 @@ describe("後台登入", () => {
 		expect(await request(await sign("another-app", privateKey))).toBe(403);
 		expect(await request(await sign("this-admin", stranger.privateKey))).toBe(403);
 		expect(await request(await sign("this-admin", privateKey))).toBe(200);
-	});
-});
-
-describe("底色", () => {
-	it("不管選什麼底色，淺色和深色模式的文字都讀得清楚", () => {
-		for (let step = 0; step < 512; step += 1) {
-			const channels = [(step >> 6) & 7, (step >> 3) & 7, step & 7];
-			const wall = `#${channels
-				.map((c) =>
-					Math.round((c * 255) / 7)
-						.toString(16)
-						.padStart(2, "0"),
-				)
-				.join("")}`;
-			const [on, ink, off, inkOff] = Array.from(palette(wall).matchAll(/#[0-9a-f]{6}/g), (m) =>
-				luminance(m[0]),
-			);
-			for (const [a, b] of [
-				[on, ink],
-				[off, inkOff],
-			]) {
-				const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-				expect(ratio, wall).toBeGreaterThan(4.4);
-			}
-		}
 	});
 });

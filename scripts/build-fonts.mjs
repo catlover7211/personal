@@ -1,5 +1,5 @@
 // 饅頭黑體完整檔有 2.7 MB。這裡把它切成小塊，瀏覽器只會下載畫面上用到的字。
-// 第一塊放網站本身常用的字，其餘依字碼切開，所以後台取任何標題都顯示得出來。
+// 第一塊放網站本身常用的字，其餘依字碼切開，所以後台改成任何名字都顯示得出來。
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { create } from "fontkit";
@@ -12,7 +12,7 @@ if (!existsSync(`${OUT}/mantou.css`)) {
 	const font = await readFile("fonts/MantouSans-Regular.ttf");
 	const all = create(font).characterSet.filter((code) => code >= 0x20);
 
-	const sources = ["migrations/0002_first_photos.sql"];
+	const sources = [];
 	for (const file of await readdir("src", { recursive: true })) {
 		if (/\.tsx?$/.test(file)) sources.push(`src/${file}`);
 	}

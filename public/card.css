@@ -1,45 +1,35 @@
-/* 顏色由 src/color.ts 從後台選的底色算好，寫在 body 的 style 裡。 */
+/* 整個網站只有三個顏色：底色、黑和白。貓的眼睛就是底色。 */
 
 *,
 *::before,
 *::after {
 	box-sizing: border-box;
-}
-
-:root {
-	color-scheme: light dark;
-	--display: Mantou, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-}
-
-body {
-	--page: light-dark(var(--light), var(--dark));
-	--ink: light-dark(var(--light-ink), var(--dark-ink));
-
-	margin: 0;
-	background: var(--page);
-	color: var(--ink);
-	font-family: system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-	line-height: 1.6;
-}
-
-h1,
-h2,
-p,
-ul {
 	margin: 0;
 	padding: 0;
 }
 
-ul {
-	list-style: none;
+:root {
+	--black: #17130f;
+	--display: Mantou, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+
+	background: var(--background);
+	color: var(--black);
+	font-family: system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+	line-height: 1.55;
+}
+
+main {
+	display: grid;
+	place-items: center;
+	min-height: 100svh;
+	padding: 1.25rem;
 }
 
 h1,
-h2,
-.wordmark {
+h2 {
 	font-family: var(--display);
 	font-weight: 400;
-	line-height: 1;
+	line-height: 1.05;
 }
 
 a {
@@ -48,183 +38,176 @@ a {
 }
 
 :focus-visible {
-	outline: 3px solid currentcolor;
-	outline-offset: 4px;
+	outline: 3px solid var(--black);
+	outline-offset: 3px;
 }
 
-.stage {
-	display: grid;
-	place-content: center;
-	justify-items: center;
-	gap: 2rem;
-	min-height: 100svh;
-	padding: 1.5rem;
-	perspective: 1400px;
-}
-
-/* 小卡是 55 × 85 公釐，跟真的小卡一樣。字級都用卡片寬度算，縮放時比例不變。 */
-.card,
-.face {
-	--width: min(84vw, 25rem, (100svh - 8rem) * 55 / 85);
-
-	width: var(--width);
-	aspect-ratio: 55 / 85;
-}
-
+/* 上方留白給趴在卡片上的貓。 */
 .card {
+	--width: min(100%, 23rem);
+
 	position: relative;
-	transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(var(--turn, 0deg) + var(--tilt-y, 0deg)));
-	transform-style: preserve-3d;
-	transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
-	cursor: pointer;
+	width: var(--width);
+	margin-top: 11rem;
+	padding: 3.4rem 1.75rem 1.75rem;
+	border-radius: 1.5rem;
+	background: #fff;
 }
 
-.card.is-tilting {
-	transition-duration: 0.12s;
-}
-
-.card[data-side="back"] {
-	--turn: 180deg;
-}
-
-.face {
-	position: relative;
-	overflow: hidden;
-	border-radius: calc(var(--width) * 0.055);
-	backface-visibility: hidden;
-	box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 45%);
-}
-
-.card .face {
-	position: absolute;
-	inset: 0;
-}
-
-.front {
-	background: var(--ink);
-	color: #fff;
-}
-
-.front img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-
-.front h1,
-.front .wordmark {
-	position: absolute;
-	inset: auto 0 0;
-	padding: 1.4em 0.4em 0.42em;
-	background: linear-gradient(transparent, rgb(0 0 0 / 65%));
-	font-size: calc(var(--width) * 0.16);
-	letter-spacing: -0.02em;
-}
-
-/* 卡片傾斜時才看得到的雷射膜。 */
-.front::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background: linear-gradient(
-			115deg,
-			transparent 20%,
-			#ff7ad9 36%,
-			#ffe66b 46%,
-			#6bffd0 56%,
-			#6ba8ff 66%,
-			transparent 82%
-		)
-		var(--shine, 50%) 50% / 300% 100%;
-	mix-blend-mode: soft-light;
-	opacity: var(--foil, 0);
-	transition: opacity 0.4s;
-	pointer-events: none;
-}
-
-.back {
-	display: flex;
-	flex-direction: column;
-	gap: calc(var(--width) * 0.07);
-	padding: calc(var(--width) * 0.085);
-	background: var(--ink);
-	color: var(--page);
-	font-size: calc(var(--width) * 0.0425);
-	transform: rotateY(180deg);
-}
-
-.back h2 {
-	font-size: calc(var(--width) * 0.235);
-}
-
-.facts {
+.card h1 {
+	/* 右邊是尾巴垂下來的位置，名字再長、字再小都不能讓文字碰到它。 */
 	display: grid;
-	gap: 0.3em;
+	align-content: end;
+	min-height: 3.7rem;
+	font-size: min(3.5rem, 15.5rem / var(--length));
+	overflow-wrap: anywhere;
+	padding-right: 3rem;
+}
+
+.bio {
+	margin-top: 0.8rem;
+	overflow-wrap: anywhere;
+	white-space: pre-line;
 }
 
 .links {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	gap: 0.5em 1em;
-	margin-top: auto;
-	font-size: 1.15em;
+	gap: 0.6rem;
+	margin-top: 1.4rem;
+	list-style: none;
 }
 
 .links a {
-	display: inline-block;
-	padding: 0.35em 0;
+	display: block;
+	padding: 0.65rem 0;
+	border-radius: 0.8rem;
+	background: var(--black);
+	color: #fff;
+	font-weight: 600;
+	text-align: center;
+	text-decoration: none;
 }
 
 .links a:hover {
-	text-decoration-thickness: 0.15em;
+	background: var(--background);
+	color: var(--black);
 }
 
-.flip {
-	padding: 0.5rem 1rem;
+.cat {
+	position: absolute;
+	bottom: calc(100% - 2.15rem);
+	left: 0;
+	width: 100%;
 	border: 0;
+	border-radius: 2rem;
 	background: none;
-	color: inherit;
-	font: inherit;
-	text-decoration: underline;
-	text-underline-offset: 0.25em;
 	cursor: pointer;
+	pointer-events: none;
+	-webkit-tap-highlight-color: transparent;
 }
 
-.stage > h1 {
-	font-size: clamp(2.25rem, 9vw, 5rem);
+.cat svg {
+	display: block;
+	width: 100%;
+	overflow: visible;
 }
 
-/* 沒有 JavaScript 就翻不了面，所以直接把兩面都攤開。 */
-@media (scripting: none) {
-	.card {
-		display: grid;
-		gap: 1.5rem;
-		width: auto;
-		aspect-ratio: auto;
-	}
-
-	.card .face {
-		position: relative;
-		transform: none;
-	}
+/* 只有身體點得到，貓旁邊的空白不算。 */
+.fur {
+	fill: var(--black);
+	pointer-events: auto;
 }
 
-/* 進場時側一下身，讓人知道卡片有背面。 */
+.iris {
+	fill: var(--background);
+	pointer-events: auto;
+}
+
+.tail {
+	fill: none;
+	stroke: var(--black);
+	stroke-width: 21;
+	stroke-linecap: round;
+	transform-origin: 318px 178px;
+}
+
+.pupils {
+	transform: translate(var(--look-x, 0), var(--look-y, 0));
+	transition: transform 0.12s ease-out;
+}
+
+.eyes {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+.happy {
+	fill: none;
+	stroke: var(--background);
+	stroke-width: 8;
+	stroke-linecap: round;
+	visibility: hidden;
+}
+
+.is-petted .eyes {
+	visibility: hidden;
+}
+
+.is-petted .happy {
+	visibility: visible;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-	.card {
-		animation: peek 1.3s 0.25s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+	.tail {
+		animation: sway 4s ease-in-out infinite alternate;
 	}
 
-	@keyframes peek {
-		40% {
-			transform: rotateY(-38deg);
-		}
+	.is-petted .tail {
+		animation-duration: 0.45s;
+	}
+
+	.eyes {
+		animation: blink 5.5s infinite;
 	}
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.card {
-		transition: none;
+@keyframes sway {
+	from {
+		transform: rotate(5deg);
 	}
+
+	to {
+		transform: rotate(-7deg);
+	}
+}
+
+@keyframes blink {
+	0%,
+	95%,
+	100% {
+		transform: scaleY(1);
+	}
+
+	97.5% {
+		transform: scaleY(0.06);
+	}
+}
+
+.message {
+	align-content: center;
+	gap: 1rem;
+	text-align: center;
+}
+
+.message h1 {
+	font-size: clamp(2.25rem, 9vw, 4.5rem);
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
 }
