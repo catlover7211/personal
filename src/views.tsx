@@ -17,14 +17,7 @@ export function Page(props: { title: string; background: string; head?: Child; c
 				<meta name="theme-color" content={props.background} />
 				<title>{props.title}</title>
 				<link rel="icon" href="/cat.svg" type="image/svg+xml" />
-				<link
-					rel="preload"
-					href="/fonts/mantou-0.woff2"
-					as="font"
-					type="font/woff2"
-					crossorigin=""
-				/>
-				<link rel="stylesheet" href="/fonts/mantou.css" />
+				<link rel="stylesheet" href="/fonts/noto-serif-tc.css" />
 				<link rel="stylesheet" href="/card.css" />
 				<script src="/cat.js" type="module" />
 				{props.head}

@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-第一次執行會先切字型，並建立本機資料庫。本機的後台在 <http://localhost:5173/admin>，不用登入，改動也不會影響正式網站。
+執行時會先複製字型，並建立本機資料庫。本機的後台在 <http://localhost:5173/admin>，不用登入，改動也不會影響正式網站。
 
 `npm run check` 檢查格式和型別，`npm test -- --run` 執行測試。
 
@@ -27,14 +27,14 @@ npm run dev
 
 ## 檔案
 
-| 位置                | 內容                           |
-| ------------------- | ------------------------------ |
-| `src/views.tsx`     | 小卡、貓和連結                 |
-| `src/profile.ts`    | 名字、介紹、底色的讀取和儲存   |
-| `src/admin.tsx`     | 後台                           |
-| `src/auth.ts`       | 後台登入檢查                   |
-| `public/`           | 樣式和瀏覽器端的腳本           |
-| `migrations/`       | 資料庫結構                     |
-| `photos/`、`media/` | 以前網站用的照片，現在沒有用到 |
+| 位置                          | 內容                                     |
+| ----------------------------- | ---------------------------------------- |
+| `src/views.tsx`               | 小卡、貓和連結                           |
+| `src/profile.ts`              | 名字、介紹、底色的讀取和儲存             |
+| `src/admin.tsx`               | 後台                                     |
+| `src/auth.ts`                 | 後台登入檢查                             |
+| `public/`                     | 樣式和瀏覽器端的腳本                     |
+| `migrations/`                 | 資料庫結構                               |
+| `photos/`、`media/`、`fonts/` | 以前網站用的照片和饅頭黑體，現在沒有用到 |
 
-字型是[饅頭黑體](https://github.com/mant0u0/MantouSans)，以 SIL Open Font License 1.1 授權。
+名字和標題的字型是[思源宋體](https://fonts.google.com/noto/specimen/Noto+Serif+TC)，以 SIL Open Font License 1.1 授權。
