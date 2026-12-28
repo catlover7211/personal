@@ -3,7 +3,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"assets": "node scripts/build-fonts.mjs && node scripts/build-seed-photos.mjs",
+		"assets": "node scripts/build-fonts.mjs",
 		"db:local": "cf d1 migrations apply 0c3f1a17-9e97-4eb8-ac63-0ead61817a33 --local",
 		"db:remote": "cf d1 migrations apply 0c3f1a17-9e97-4eb8-ac63-0ead61817a33",
 		"dev": "npm run assets && npm run db:local && cf dev",
@@ -23,7 +23,6 @@
 		"@cloudflare/vitest-plugin": "^1.13.2",
 		"cf": "^1.4.0",
 		"fontkit": "^3.1.1",
-		"sharp": "^0.35.6",
 		"subset-font": "^2.10.0",
 		"typescript": "^7.1.2",
 		"vite": "npm:@voidzero-dev/vite-plus-core@^8.4.2000",
