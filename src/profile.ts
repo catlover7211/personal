@@ -6,23 +6,23 @@ export interface Profile {
 	background: string;
 }
 
-/** 貓是黑的，所以底色只提供夠亮的顏色，貓和文字才看得清楚。 */
+/** 貓和文字是米白色，所以底色只提供夠深的顏色，才看得清楚。 */
 export const BACKGROUNDS = [
-	{ value: "#ffc61a", label: "黃" },
-	{ value: "#ff9447", label: "橘" },
-	{ value: "#ff9ec4", label: "粉紅" },
-	{ value: "#c3a6ff", label: "紫" },
-	{ value: "#7cc7ff", label: "藍" },
-	{ value: "#6fdcae", label: "綠" },
-	{ value: "#c5e84d", label: "黃綠" },
-	{ value: "#d7d9dc", label: "灰" },
+	{ value: "#741f41", label: "酒紅" },
+	{ value: "#8a3324", label: "磚紅" },
+	{ value: "#75480f", label: "棕" },
+	{ value: "#1f5a43", label: "綠" },
+	{ value: "#12565f", label: "青" },
+	{ value: "#274b85", label: "藍" },
+	{ value: "#52367c", label: "紫" },
+	{ value: "#5a5753", label: "灰" },
 ];
 
 export const LIMITS = { name: 12, bio: 160 };
 
 const DEFAULTS: Profile = {
 	name: "林晉丞",
-	bio: "在網路上叫 Catlover。會拍照，也打 CTF：全國技能競賽網路安全第 5 名，2024 picoCTF 第 316 名。",
+	bio: "TCIVS CSE\nNTUST CS",
 	background: BACKGROUNDS[0].value,
 };
 
@@ -30,7 +30,15 @@ export async function getProfile(): Promise<Profile> {
 	const { results } = await env.DB.prepare(
 		"SELECT key, value FROM settings WHERE key IN ('name', 'bio', 'background')",
 	).all<{ key: keyof Profile; value: string }>();
-	return { ...DEFAULTS, ...Object.fromEntries(results.map((row) => [row.key, row.value])) };
+	const profile: Profile = {
+		...DEFAULTS,
+		...Object.fromEntries(results.map((row) => [row.key, row.value])),
+	};
+	// 以前存的底色可能已經不在選項裡，這時改用預設的底色。
+	if (!BACKGROUNDS.some(({ value }) => value === profile.background)) {
+		profile.background = DEFAULTS.background;
+	}
+	return profile;
 }
 
 export async function saveProfile(changes: Partial<Profile>): Promise<void> {

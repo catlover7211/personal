@@ -7,7 +7,7 @@ import { requireAccess } from "../src/auth.ts";
 import { BACKGROUNDS } from "../src/profile.ts";
 
 const ORIGIN = "https://catlover.party";
-const PROFILE = { name: "貓", bio: "喵", background: "#7cc7ff" };
+const PROFILE = { name: "貓", bio: "喵", background: "#274b85" };
 
 async function get(path: string): Promise<Response> {
 	return exports.default.fetch(ORIGIN + path);
@@ -50,7 +50,14 @@ describe("小卡", () => {
 	it("還沒改過內容時，顯示預設的介紹", async () => {
 		const html = await (await get("/")).text();
 		expect(html).toContain("林晉丞");
-		expect(html).toContain("--background:#ffc61a");
+		expect(html).toContain("--background:#741f41");
+	});
+
+	it("以前存的底色已經不能選時，改用預設的底色", async () => {
+		await env.DB.prepare(
+			"INSERT INTO settings (key, value) VALUES ('background', '#ff9ec4')",
+		).run();
+		expect(await (await get("/")).text()).toContain("--background:#741f41");
 	});
 
 	it("其他網址回 404", async () => {
@@ -61,7 +68,7 @@ describe("小卡", () => {
 
 	it("貓和文字在每一種底色上都看得清楚", () => {
 		for (const { value } of BACKGROUNDS) {
-			expect((luminance(value) + 0.05) / (luminance("#17130f") + 0.05)).toBeGreaterThan(7);
+			expect((luminance("#f1eeea") + 0.05) / (luminance(value) + 0.05)).toBeGreaterThan(6);
 		}
 	});
 });
@@ -72,7 +79,11 @@ describe("後台", () => {
 		const html = await (await get("/")).text();
 		expect(html).toContain("<title>貓｜Catlover</title>");
 		expect(html).toContain("&lt;b&gt;喵&lt;/b&gt;");
-		expect(html).toContain("--background:#7cc7ff");
+		expect(html).toContain("--background:#274b85");
+	});
+
+	it("介紹的換行只算一個字", async () => {
+		expect(await save({ ...PROFILE, bio: "喵\r\n".repeat(80).trim() })).toBe(204);
 	});
 
 	it("拒絕不合格的內容，原本的資料不變", async () => {

@@ -1,4 +1,4 @@
-/* 整個網站只有三個顏色：底色、黑和白。貓的眼睛就是底色。 */
+/* 整個網站只有三個顏色：底色、米白和深灰。貓的眼睛就是底色。 */
 
 *,
 *::before,
@@ -9,11 +9,12 @@
 }
 
 :root {
-	--black: #17130f;
+	--light: #f1eeea;
+	--dark: #1f1f1f;
 	--display: Mantou, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 
 	background: var(--background);
-	color: var(--black);
+	color: var(--light);
 	font-family: system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 	line-height: 1.55;
 }
@@ -38,7 +39,7 @@ a {
 }
 
 :focus-visible {
-	outline: 3px solid var(--black);
+	outline: 3px solid var(--light);
 	outline-offset: 3px;
 }
 
@@ -51,7 +52,7 @@ a {
 	margin-top: 11rem;
 	padding: 3.4rem 1.75rem 1.75rem;
 	border-radius: 1.5rem;
-	background: #fff;
+	background: var(--dark);
 }
 
 .card h1 {
@@ -82,8 +83,8 @@ a {
 	display: block;
 	padding: 0.65rem 0;
 	border-radius: 0.8rem;
-	background: var(--black);
-	color: #fff;
+	background: var(--light);
+	color: var(--dark);
 	font-weight: 600;
 	text-align: center;
 	text-decoration: none;
@@ -91,7 +92,7 @@ a {
 
 .links a:hover {
 	background: var(--background);
-	color: var(--black);
+	color: var(--light);
 }
 
 .cat {
@@ -115,7 +116,7 @@ a {
 
 /* 只有身體點得到，貓旁邊的空白不算。 */
 .fur {
-	fill: var(--black);
+	fill: var(--light);
 	pointer-events: auto;
 }
 
@@ -126,7 +127,7 @@ a {
 
 .tail {
 	fill: none;
-	stroke: var(--black);
+	stroke: var(--light);
 	stroke-width: 21;
 	stroke-linecap: round;
 	transform-origin: 318px 178px;
