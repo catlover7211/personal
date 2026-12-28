@@ -1,0 +1,36 @@
+{
+	"name": "catlover-photos",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"assets": "node scripts/build-fonts.mjs && node scripts/build-seed-photos.mjs",
+		"db:local": "cf d1 migrations apply 0c3f1a17-9e97-4eb8-ac63-0ead61817a33 --local",
+		"db:remote": "cf d1 migrations apply 0c3f1a17-9e97-4eb8-ac63-0ead61817a33",
+		"dev": "npm run assets && npm run db:local && cf dev",
+		"build": "npm run assets && cf build",
+		"deploy": "npm run build && cf deploy --prebuilt",
+		"check": "cf workers types && vp check",
+		"format": "vp fmt",
+		"test": "vp test"
+	},
+	"dependencies": {
+		"hono": "^5.0.6",
+		"jose": "^6.3.1"
+	},
+	"devDependencies": {
+		"@cloudflare/oxlint-config": "^0.3.0",
+		"@cloudflare/vite-plugin": "^2.2.3",
+		"@cloudflare/vitest-plugin": "^1.13.2",
+		"cf": "^1.4.0",
+		"fontkit": "^3.1.1",
+		"sharp": "^0.35.6",
+		"subset-font": "^2.10.0",
+		"typescript": "^7.1.2",
+		"vite": "npm:@voidzero-dev/vite-plus-core@^8.4.2000",
+		"vite-plus": "^1.10.0",
+		"vitest": "^5.1.2"
+	},
+	"engines": {
+		"node": "^22.19.0 || ^24.11.0 || >=26.0.0"
+	}
+}
